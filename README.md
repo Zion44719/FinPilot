@@ -6,6 +6,8 @@ For local development, source structure, testing, and troubleshooting, see the [
 
 For online hosting and protected first-run setup, see the [Render deployment guide](development/RENDER.md) and root [Blueprint](render.yaml).
 
+The current Render configuration is a **free testing preview with temporary SQLite storage**. Accounts, financial records, and audit events can be lost when Render sleeps, restarts, or redeploys the service. Use sample records and export anything you want to retain. Durable hosting requires a separately configured persistent database or paid disk.
+
 ## Start locally
 
 Requires Node.js 24 or newer (tested with 24.19). No third-party packages or install step are required.
@@ -69,6 +71,7 @@ See [.env.example](.env.example). Set environment variables in your hosting envi
 | DATABASE_PATH | data/finpilot.sqlite | Persistent SQLite database file |
 | NODE_ENV | unset | Set production to require HTTPS origin, Secure cookies and HSTS |
 | SETUP_TOKEN | unset | Private key enabling one-time hosted setup over HTTPS; never commit it |
+| TEMPORARY_STORAGE | false | Set true to show the free-preview data-retention warning throughout the app |
 
 For a non-default local port, set PUBLIC_ORIGIN to the matching origin. For deployment, use NODE_ENV=production, set PUBLIC_ORIGIN to your HTTPS domain, and place Node behind a trusted TLS reverse proxy. Restrict the Node listener to the proxy/private host. Forward the original Origin header. Forwarded client-IP headers are intentionally not trusted; login IP limits apply to the direct peer (potentially the shared proxy), as well as separate account limits. Do not expose the database or backup directories through a web server.
 

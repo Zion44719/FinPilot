@@ -8,7 +8,7 @@ const auth=require('./backend/auth');
 const service=require('./backend/service');
 const {runtimeConfig,setupProfile}=require('./backend/config');
 
-function createApp({db=openDatabase(),origin=runtimeConfig().origin,production=process.env.NODE_ENV==='production',setupDefaults={},setupKey=process.env.SETUP_TOKEN||''}={}){
+function createApp({db=openDatabase(),origin=runtimeConfig().origin,production=process.env.NODE_ENV==='production',setupDefaults={},setupKey=process.env.SETUP_TOKEN||'',temporaryStorage=process.env.TEMPORARY_STORAGE==='true'}={}){
   const parsedOrigin=new URL(origin);
   if(parsedOrigin.origin!==origin)throw Error('PUBLIC_ORIGIN must be an origin without a trailing slash or path.');
   if(production&&parsedOrigin.protocol!=='https:')throw Error('Production requires an HTTPS PUBLIC_ORIGIN.');
@@ -71,6 +71,7 @@ function createApp({db=openDatabase(),origin=runtimeConfig().origin,production=p
       if(pathname==='/api/health'&&req.method==='GET'){
         try{db.prepare('SELECT 1 FROM organizations LIMIT 1').get();return json(res,200,{ok:true});}catch{return json(res,503,{ok:false});}
       }
+      if(pathname==='/api/public-config'&&req.method==='GET')return json(res,200,{temporaryStorage});
       if(!pathname.startsWith('/api/')){
         if(!['GET','HEAD'].includes(req.method))service.fail(405,'Method not allowed.');
         const files={'/':'index.html','/index.html':'index.html','/app.js':'app.js','/client.js':'client.js','/style.css':'style.css','/ui-additions.css':'ui-additions.css'};

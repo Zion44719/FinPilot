@@ -1,19 +1,15 @@
-# SQLite requires this persistent disk; do not switch this service to the free plan.
-# Deployment requires approval of the paid service and a pushed Git repository.
+# Free testing preview: SQLite records reset when the service sleeps or restarts.
+# No paid disk or database. Use sample financial records only.
 services:
   - type: web
     name: finpilot-zionhilt
     runtime: node
-    plan: 0.5c-512mb
+    plan: free
     numInstances: 1
     buildCommand: npm ci --ignore-scripts && npm run check && npm test
     startCommand: npm start
     healthCheckPath: /api/health
     autoDeployTrigger: off
-    disk:
-      name: finpilot-data
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
       - key: NODE_ENV
         value: production
@@ -22,7 +18,9 @@ services:
       - key: HOST
         value: 0.0.0.0
       - key: DATABASE_PATH
-        value: /var/data/finpilot.sqlite
+        value: /tmp/finpilot/finpilot.sqlite
+      - key: TEMPORARY_STORAGE
+        value: 'true'
       - key: SETUP_TOKEN
         generateValue: true
       - key: SETUP_ORGANIZATION

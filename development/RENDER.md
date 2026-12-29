@@ -1,55 +1,53 @@
-# Deploy FinPilot to Render
+# FinPilot on Render — free preview
 
-The root [`render.yaml`](../render.yaml) defines one Node.js web service and a 1 GB persistent disk. The application database is `/var/data/finpilot.sqlite`; its SQLite WAL files and operator-created backups stay under the same mounted directory. Local databases and setup profiles are ignored by Git and must not be uploaded.
+The current deployment uses one **free Node.js web service**, with no paid disk, paid database, or card requirement introduced by this configuration. The repository includes a matching [render.yaml](../render.yaml) example. The live service is created directly through Render; the earlier unapplied paid Blueprint must not be approved.
 
-## Deployment prerequisites
+## Data retention
 
-1. Push the source, package lockfile, and Blueprint to your Git repository.
-2. Connect that repository to the intended Render workspace.
-3. Review the Blueprint plan and its paid web service and disk before approving creation. The Blueprint uses one `0.5c-512mb` instance; persistent SQLite storage cannot use Render's free plan.
-4. Supply `SETUP_ADMIN_EMAIL` during initial Blueprint creation. It is a private runtime setting, not a committed email address or administrator password.
+Free services have temporary filesystems. FinPilot's SQLite database, accounts, expenses, approvals, sessions, and audit log can be lost whenever the service sleeps, restarts, or redeploys. Render currently spins down idle free web services after 15 minutes; the next visit can take about a minute to start up.
 
-The build runs dependency installation, syntax checks, and the isolated test suite. Tests use explicit test configuration and run serially to limit password-hashing memory use. Database initialization runs at application startup, when the persistent disk is mounted, rather than during a build or pre-deploy command.
+This is a testing preview for sample records, not durable financial recordkeeping. A visible notice appears on setup, sign-in, and workspace pages. Export sample records you want to keep. Exports do not restore user accounts or the full database. After a reset, unlock setup and create the organization again.
 
-## Runtime configuration
+## Runtime settings
 
-| Setting | Source / value |
+| Setting | Value |
 | --- | --- |
-| Node.js | Pinned to the locally tested `24.19.0` |
-| Listener | `HOST=0.0.0.0`, Render-provided `PORT` |
-| Origin | Render-provided `RENDER_EXTERNAL_URL`; `PUBLIC_ORIGIN` overrides it for a custom domain |
-| Environment | `NODE_ENV=production` |
-| Database | `DATABASE_PATH=/var/data/finpilot.sqlite` |
-| Health check | `/api/health`, including a database read |
-| Initial organization | `SETUP_ORGANIZATION=Zionhilt` |
-| Administrator display name | `SETUP_ADMIN_NAME=Zionhilt Administrator` |
-| Initial email | `SETUP_ADMIN_EMAIL`, entered privately during deployment |
-| Setup authorization | Render-generated `SETUP_TOKEN`; never commit or paste it into chat |
+| Compute plan | free |
+| Runtime | Node.js 24.19.0 |
+| Build | npm ci --ignore-scripts && npm run check && npm test |
+| Start | npm start |
+| Listener | HOST=0.0.0.0 and Render-provided PORT |
+| Origin | Render-provided RENDER_EXTERNAL_URL, or an explicit PUBLIC_ORIGIN for a custom domain |
+| Environment | NODE_ENV=production, enabling HTTPS requirements and Secure cookies |
+| Database | DATABASE_PATH=/tmp/finpilot/finpilot.sqlite |
+| Retention notice | TEMPORARY_STORAGE=true |
+| Readiness | /api/health, including a database read |
+| Setup | SETUP_ORGANIZATION, SETUP_ADMIN_NAME, SETUP_ADMIN_EMAIL and a private SETUP_TOKEN |
 
-Render provides HTTPS at the assigned service URL. Production cookies are Secure, HttpOnly, and SameSite=Strict. The canonical origin is read from configuration; arbitrary request hosts and forwarded origin headers do not determine it.
+Setup keys are generated securely during deployment and set privately as service environment variables. No administrator password or local database is uploaded. Automatic deployment is disabled so future source changes can be reviewed before deployment.
 
-Automatic application deployments are off in this Blueprint. Automatic Blueprint sync should also remain off unless explicitly enabled after review. Deploy future changes deliberately; a single-instance disk-backed service has a brief interruption during redeployment. Do not scale the app to multiple instances while it uses SQLite on this service's disk.
+## Set up Zionhilt
 
-## Finish Zionhilt setup online
+1. Open the live FinPilot URL.
+2. Open this service's Environment page in Render. Reveal SETUP_TOKEN privately and paste it into **Private setup key** in FinPilot.
+3. Verify the prefilled Zionhilt name and administrator email.
+4. Choose the optional accounting currency (USD if omitted), then enter and confirm your own administrator password.
+5. Create the workspace, sign in, and test departmental expense submission.
+6. Add a separate reviewer through Settings & access. Self-approval remains prohibited.
 
-1. Open the live HTTPS service URL. An empty hosted workspace shows **Unlock workspace setup**.
-2. In Render, open this service's **Environment** page and privately reveal the generated `SETUP_TOKEN`.
-3. Paste it into the app's **Private setup key** field. The key unlocks a short-lived, cookie-bound setup session. It is not stored in browser localStorage and is not the administrator password.
-4. Check the organization, administrator name/email, and optional accounting currency. An omitted currency defaults to USD and is fixed after setup.
-5. Choose and confirm a unique administrator password, confirm the details, and create the workspace.
-6. Sign in and add a separate authorized reviewer in **Settings & access**. Self-approval remains prohibited.
+The setup key is not the administrator password. It is not stored in browser localStorage. HTTPS, exact-origin checks, short-lived setup cookies, CSRF protection, rate limits, and role enforcement remain enabled. Setup closes while an organization exists, and can reopen after temporary database loss; the private key is still required.
 
-The public setup status never returns administrator defaults or a setup key before authorization. Unlock and initialization enforce the configured host/origin, rate limits, session expiry, and setup CSRF token. Once any organization exists, both setup and unlock are closed even if `SETUP_TOKEN` remains configured. No sample financial records are created. If no key is configured, hosted setup stays disabled and an operator must use the CLI.
+## Free-service limits
 
-## Verify and operate
+Free instance hours, build minutes, and bandwidth are shared with the workspace's other services. Exceeding included limits without a payment method can suspend services or disable builds until the quota resets. This deployment does not upgrade the workspace, attach a disk, provision a database, or enable paid resources.
 
-- Confirm the deploy reaches Render's live state and `/api/health` returns success.
-- Check that anonymous requests to `/api/workspace` return 401.
-- Confirm that the live page shows protected setup, not unrestricted administrator creation.
-- Review sign-in and departmental record access after setup using separate roles.
-- Use `npm run backup` in the running service's shell for a consistent SQLite backup, then transfer backups into managed external backup storage. Backups on the same disk alone are not disaster recovery.
-- Do not use a raw Render disk snapshot as a database restore procedure. Follow the application-consistent backup and restore instructions in the [project README](../README.md).
+Render's free Postgres option is a different database engine and expires after 30 days. The current SQLite app is not configured to use it. A durable external database or persistent-disk upgrade needs separate implementation and review.
 
-This deploy does not migrate local financial records. It creates a new hosted database for completing setup. Before moving existing records, establish a separate, reviewed migration and backup plan.
+## Verification
 
-References: [Blueprint specification](https://render.com/docs/blueprint-spec), [persistent disks](https://render.com/docs/disks), [default environment variables](https://render.com/docs/environment-variables), and [pricing](https://render.com/pricing).
+- Confirm the service is live and its reported compute plan is free.
+- Confirm /api/health returns success and anonymous /api/workspace requests return 401.
+- Check the temporary-data notice and protected setup screen in the browser.
+- Run npm test and npm run check before publishing changes. Tests use isolated databases and run serially to limit memory use.
+
+References: [Free-service limits](https://render.com/docs/free), [service deployment](https://render.com/docs/web-services), and [Blueprint specification](https://render.com/docs/blueprint-spec).
