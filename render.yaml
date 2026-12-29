@@ -1,0 +1,33 @@
+# SQLite requires this persistent disk; do not switch this service to the free plan.
+# Deployment requires approval of the paid service and a pushed Git repository.
+services:
+  - type: web
+    name: finpilot-zionhilt
+    runtime: node
+    plan: 0.5c-512mb
+    numInstances: 1
+    buildCommand: npm ci --ignore-scripts && npm run check && npm test
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeployTrigger: off
+    disk:
+      name: finpilot-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 24.19.0
+      - key: HOST
+        value: 0.0.0.0
+      - key: DATABASE_PATH
+        value: /var/data/finpilot.sqlite
+      - key: SETUP_TOKEN
+        generateValue: true
+      - key: SETUP_ORGANIZATION
+        value: Zionhilt
+      - key: SETUP_ADMIN_NAME
+        value: Zionhilt Administrator
+      - key: SETUP_ADMIN_EMAIL
+        sync: false

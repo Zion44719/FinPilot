@@ -1,0 +1,7 @@
+{
+  "name": "finpilot",
+  "version": "0.2.0",
+  "private": true,
+  "engines": { "node": ">=24.0.0 <25.0.0" },
+  "scripts": { "start": "node server.js", "dev": "node server.js", "setup": "node scripts/setup.js", "backup": "node scripts/backup.js", "reset-password": "node scripts/reset-password.js", "check": "node --check app.js && node --check client.js && node --check server.js && node --check backend/database.js && node --check backend/auth.js && node --check backend/service.js && node --check backend/config.js && node --check scripts/setup.js && node --check scripts/backup.js && node --check scripts/reset-password.js", "test": "node --test --test-concurrency=1 tests/*.test.js" }
+}
